@@ -1,0 +1,48 @@
+services:
+  # Backend Service
+  - type: web
+    name: india-social-backend
+    env: python
+    region: singapore
+    plan: free
+    buildCommand: "cd backend && pip install -r requirements.txt && python manage.py collectstatic --noinput && python manage.py migrate"
+    startCommand: "cd backend && gunicorn cg_social.wsgi:application"
+    envVars:
+      - key: DEBUG
+        value: False
+      - key: SECRET_KEY
+        generateValue: true
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: TWITTER_API_KEY
+        sync: false
+      - key: DATABASE_URL
+        fromDatabase:
+          name: india-social-db
+          property: connectionString
+      - key: ALLOWED_HOSTS
+        value: .onrender.com
+      - key: CORS_ALLOWED_ORIGINS
+        value: https://india-social-frontend.onrender.com
+
+  # Frontend Service
+  - type: web
+    name: india-social-frontend
+    env: static
+    region: singapore
+    plan: free
+    buildCommand: "npm install && npm run build"
+    staticPublishPath: ./dist
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    envVars:
+      - key: VITE_API_BASE_URL
+        value: https://india-social-backend.onrender.com/api
+
+databases:
+  - name: india-social-db
+    plan: free
+    databaseName: india_social
+    user: india_admin
